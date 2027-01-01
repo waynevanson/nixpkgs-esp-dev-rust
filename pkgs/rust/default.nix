@@ -1,32 +1,29 @@
 {
-  version ? "1.88.0.0",
+  version ? "1.100.0.0",
   callPackage,
   rust,
   lib,
   stdenv,
   fetchurl,
-  rustcHash ? "sha256-dFNJFHSl9yiyRIFlHUPLzq+S9438q+fLiCxr8h/uBQU=",
-  rustSrcHash ? "sha256-m35u//UHO7uFtQ5mn/mVhNuJ1PCsuljgkD3Rmv3uuaE=",
-}: let
+  rustcHash ? "sha256-Wp+tPi+ELdcnGeR+ONWNdt+44mB0xkEIPgLX9mo0Cgw=",
+  rustSrcHash ? "sha256-vsSi59kUwjc5H53aH1MJddkv2m+xWzx8zDBTyxFvnU4=",
+}:
+let
   # Remove keys from attrsets whose value is null.
-  removeNulls = set:
-    removeAttrs set
-    (lib.filter (name: set.${name} == null)
-      (lib.attrNames set));
+  removeNulls = set: removeAttrs set (lib.filter (name: set.${name} == null) (lib.attrNames set));
   # FIXME: https://github.com/NixOS/nixpkgs/pull/146274
-  toRustTarget = platform:
-    if platform.isWasi
-    then "${platform.parsed.cpu.name}-wasi"
-    else rust.toRustTarget platform;
+  toRustTarget =
+    platform:
+    if platform.isWasi then "${platform.parsed.cpu.name}-wasi" else rust.toRustTarget platform;
   mkComponentSet = callPackage ./mk-component-set.nix {
     inherit toRustTarget removeNulls;
     # src =
   };
-  mkAggregated = callPackage ./mk-aggregated.nix {};
+  mkAggregated = callPackage ./mk-aggregated.nix { };
 
   selComponents = mkComponentSet {
     inherit version;
-    renames = {};
+    renames = { };
     platform = "x86_64-linux";
     srcs = {
       rustc = fetchurl {
@@ -40,11 +37,11 @@
     };
   };
 in
-  assert stdenv.system == "x86_64-linux";
-    mkAggregated {
-      pname = "rust";
-      date = "2024-07-02";
-      inherit version;
-      availableComponents = selComponents;
-      selectedComponents = builtins.attrValues selComponents;
-    }
+assert stdenv.system == "x86_64-linux";
+mkAggregated {
+  pname = "rust";
+  date = "2024-07-02";
+  inherit version;
+  availableComponents = selComponents;
+  selectedComponents = builtins.attrValues selComponents;
+}
